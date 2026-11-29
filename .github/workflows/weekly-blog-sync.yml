@@ -1,0 +1,81 @@
+
+name: Weekly Blog Sync to Main
+
+on:
+  schedule:
+    - cron: '0 10 * * 2'
+      timezone: 'America/New_York'
+
+  # Allow manual execution
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Avoid simultaneous executions
+concurrency:
+  group: weekly-blog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-blog:
+    name: Merge Blog Branch into Main
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout the main branch
+      - name: Checkout Main Branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # 2. Configure Git
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "help@threevistas.com"
+
+      # 3. Fetch latest branches
+      - name: Fetch Latest Changes
+        run: |
+          git fetch origin main threevistas_blog
+
+      # 4. Check whether blog branch has new commits
+      - name: Check for New Changes
+        id: changes
+        run: |
+          MAIN_SHA=$(git rev-parse origin/main)
+          BLOG_SHA=$(git rev-parse origin/threevistas_blog)
+
+          if [ "$MAIN_SHA" = "$BLOG_SHA" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          elif git merge-base --is-ancestor \
+            "$BLOG_SHA" "$MAIN_SHA"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 5. Merge blog branch into main
+      - name: Merge Blog Branch into Main
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git checkout -B main origin/main
+
+          git merge --no-ff origin/threevistas_blog \
+            -m "Weekly blog sync from threevistas_blog"
+
+      # 6. Push updated main branch
+      - name: Push Changes to Main
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git push origin main
+
+      # 7. Display result
+      - name: Sync Summary
+        run: |
+          echo "Blog synchronization completed."
+          echo "Source: threevistas_blog"
+          echo "Destination: main"
