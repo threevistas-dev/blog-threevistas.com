@@ -3,7 +3,7 @@ name: Weekly Blog Sync to Main
 
 on:
   schedule:
-    - cron: '*/1 * * * *'
+    - cron: '*/5 * * * *'
       timezone: 'America/New_York'
 
   # Allow manual execution
