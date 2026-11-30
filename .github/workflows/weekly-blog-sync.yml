@@ -3,7 +3,8 @@ name: Weekly Blog Sync to Main
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '35 5 * * 1'  
+      timezone: 'America/New_York'
   
   # Allow manual execution
   workflow_dispatch:
