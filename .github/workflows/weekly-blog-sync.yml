@@ -4,8 +4,7 @@ name: Weekly Blog Sync to Main
 on:
   schedule:
     - cron: '*/5 * * * *'
-      timezone: 'America/New_York'
-
+  
   # Allow manual execution
   workflow_dispatch:
 
@@ -34,8 +33,7 @@ jobs:
       - name: Configure Git
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email \
-            "help@threevistas.com"
+          git config user.email "help@threevistas.com"
 
       # 3. Fetch latest branches
       - name: Fetch Latest Changes
@@ -65,7 +63,8 @@ jobs:
           git checkout -B main origin/main
 
           git merge --no-ff origin/threevistas_blog \
-            -m "Weekly blog sync from threevistas_blog"
+            -m "Weekly blog sync from threevistas_blog" \
+            || { git merge --abort; echo "::error::Merge conflict while merging threevistas_blog into main"; exit 1; }
 
       # 6. Push updated main branch
       - name: Push Changes to Main
@@ -79,3 +78,4 @@ jobs:
           echo "Blog synchronization completed."
           echo "Source: threevistas_blog"
           echo "Destination: main"
+        
